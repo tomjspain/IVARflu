@@ -1,0 +1,2232 @@
+usePackage <- function(p) 
+{
+  if (!is.element(p, installed.packages()[,1]))
+    install.packages(p, dep = TRUE)
+  library(p, character.only = TRUE)
+}
+
+usePackage("eeptools")
+usePackage("DataCombine")
+usePackage("dplyr")
+usePackage("stringr")
+usePackage("lubridate")
+usePackage("aod")
+usePackage("sp")
+usePackage("raster")
+usePackage("spdep")
+usePackage("ggplot2")
+usePackage("tidyr")
+usePackage("reshape2")
+usePackage("grid")
+usePackage("gridextra")
+usePackage("devtools")
+usePackage("gplots")
+usePackage("htmlwidgets")
+usePackage("shiny")
+usePackage("knitr")
+usePackage("latticeextra")
+usePackage("lme4")
+usePackage("R2HTML")
+usePackage("lmtest")
+usePackage("MASS")
+usePackage("AER")
+usePackage("data.table")
+usePackage("mgcv") 
+usePackage("compiler")
+usePackage("parallel")
+usePackage("boot")
+usePackage("lattice")
+usePackage("effects")
+usePackage("sjPlot")
+usePackage("plyr")
+usePackage("visreg")
+usePackage("cowplot")
+usePackage("classInt")
+usePackage("splitstackshape")
+usePackage("RColorBrewer")
+usePackage("BurStMisc")
+usePackage("radarchart")
+usePackage("plotrix")
+usePackage("rgl")
+usePackage("plotly")
+usePackage("CRTSize")
+usePackage("plm")
+usePackage("emmeans")
+usePackage("epitools")
+usePackage("vroom")
+usePackage("tictoc")
+usePackage("bayesbio")
+
+tic()
+patient_ext1 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext1\\Patient\\549739.ext1_Extract_Patient_001_20220207192631.txt.zip")
+toc() #4
+
+unique_patients_ext1 <- patient_ext1 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+tic()
+patient_ext2 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext2\\Patient\\549909.ext2_Extract_Patient_001_20220207230427.txt.zip")
+toc() #4
+
+unique_patients_ext2 <- patient_ext2 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+tic()
+patient_ext3 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext3\\Patient\\550118.ext3_Extract_Patient_001_20220208114650.txt.zip")
+toc() #4
+
+unique_patients_ext3 <- patient_ext3 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+tic()
+patient_ext4 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext4\\Patient\\550379.ext4_Extract_Patient_001_20220208162445.txt.zip")
+toc() #4
+
+unique_patients_ext4 <- patient_ext4 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+tic()
+patient_ext5 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext5\\Patient\\550679.ext5_Extract_Patient_001_20220209195702.txt.zip")
+toc() #4
+
+unique_patients_ext5 <- patient_ext5 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+tic()
+patient_ext6 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext6\\Patient\\550851.ext6_Extract_Patient_001_20220209221141.txt.zip")
+toc() #4
+
+unique_patients_ext6 <- patient_ext6 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+tic()
+patient_ext7 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext7\\Patient\\551021.ext7_Extract_Patient_001_20220210105055.txt.zip")
+toc() #4
+
+unique_patients_ext7 <- patient_ext7 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+tic()
+patient_ext8 <- vroom("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext8\\Patient\\551191.ext8_Extract_Patient_001_20220210130336.txt.zip")
+toc() #4
+
+unique_patients_ext8 <- patient_ext8 %>%
+  select(patid) %>%   # Keep only the patid column
+  distinct()         # Remove duplicate rows
+
+# Checking if patientids are unique across all extracts
+
+# Add an indicator column for each dataset.
+unique_patients_ext1 <- unique_patients_ext1 %>% mutate(extract = "ext1")
+unique_patients_ext2 <- unique_patients_ext2 %>% mutate(extract = "ext2")
+unique_patients_ext3 <- unique_patients_ext3 %>% mutate(extract = "ext3")
+unique_patients_ext4 <- unique_patients_ext4 %>% mutate(extract = "ext4")
+unique_patients_ext5 <- unique_patients_ext5 %>% mutate(extract = "ext5")
+unique_patients_ext6 <- unique_patients_ext6 %>% mutate(extract = "ext6")
+unique_patients_ext7 <- unique_patients_ext7 %>% mutate(extract = "ext7")
+unique_patients_ext8 <- unique_patients_ext8 %>% mutate(extract = "ext8")
+
+# Combine all datasets into one data frame.
+combined_patients <- bind_rows(
+  unique_patients_ext1,
+  unique_patients_ext2,
+  unique_patients_ext3,
+  unique_patients_ext4,
+  unique_patients_ext5,
+  unique_patients_ext6,
+  unique_patients_ext7,
+  unique_patients_ext8
+)
+
+# dplyr seems to have trouble doing this next stage, changing to data table
+
+library(data.table)
+
+# Convert the combined_patients data frame to a data.table
+combined_patients2 <- as.data.table(combined_patients)
+
+# Group by patid and count the number of occurrences, while concatenating the extracts
+patient_counts <- combined_patients2[, .(
+  count = .N,
+  extracts = paste(unique(extract), collapse = ", ")
+), by = patid]
+
+table(patient_counts$count)
+# All patientids are unique!!!
+
+# Set a seed for reproducibility
+set.seed(123)
+
+# Sample 400,000 rows from the combined_patients data frame
+sampled_patients <- combined_patients[sample(nrow(combined_patients), 400000), ]
+
+table(sampled_patients$extract) # representative of every extract
+
+# Extract the patid column from sampled_patients
+sampled_patients2 <- sampled_patients$patid
+
+# Save the vector as an RDS file
+saveRDS(sampled_patients2, file = "P:\\R\\Extract_A\\sampled_patients2.rds")
+
+gc()
+############################
+# Filter observations
+
+# Load the vector of sampled patient IDs
+sampled_patients <- readRDS("P:/R/Extract_A/sampled_patients2.rds")
+
+## EXTRACT 1
+#Load all files in each extract, then merge at the end
+obvs_ext1_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext1\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext1\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext1_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext1_file_list2 <- split(obvs_ext1_file_list,r)
+
+		#batch1
+		obvs_ext1_file_list_batch1 <- obvs_ext1_file_list2$'1'
+			obvs_ext1_file_list_batch1 <- obvs_ext1_file_list_batch1[,1]
+		#batch2
+		obvs_ext1_file_list_batch2 <- obvs_ext1_file_list2$'2'
+			obvs_ext1_file_list_batch2 <- obvs_ext1_file_list_batch2[,1]
+		#batch3
+		obvs_ext1_file_list_batch3 <- obvs_ext1_file_list2$'3'
+			obvs_ext1_file_list_batch3 <- obvs_ext1_file_list_batch3[,1]
+		#batch4
+		obvs_ext1_file_list_batch4 <- obvs_ext1_file_list2$'4'
+			obvs_ext1_file_list_batch4 <- obvs_ext1_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext1_file1_batch1 <- vroom(obvs_ext1_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext1_batch1 <- obvs_ext1_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext1_file1_batch2 <- vroom(obvs_ext1_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext1_batch2 <- obvs_ext1_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext1_file1_batch3 <- vroom(obvs_ext1_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext1_batch3 <- obvs_ext1_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext1_file1_batch4 <- vroom(obvs_ext1_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext1_batch4 <- obvs_ext1_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext1_file1_batch1)
+rm(obvs_ext1_file1_batch2)
+rm(obvs_ext1_file1_batch3)
+rm(obvs_ext1_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(obvs_exta_ext1_batch1, "P:/R/Extract_A/obvs_exta_ext1_batch1.fst")
+write_fst(obvs_exta_ext1_batch2, "P:/R/Extract_A/obvs_exta_ext1_batch2.fst")
+write_fst(obvs_exta_ext1_batch3, "P:/R/Extract_A/obvs_exta_ext1_batch3.fst")
+write_fst(obvs_exta_ext1_batch4, "P:/R/Extract_A/obvs_exta_ext1_batch4.fst")
+
+rm(obvs_exta_ext1_batch1)
+rm(obvs_exta_ext1_batch2)
+rm(obvs_exta_ext1_batch3)
+rm(obvs_exta_ext1_batch4)
+gc()
+
+
+## EXTRACT 2
+#Load all files in each extract, then merge at the end
+obvs_ext2_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext2\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext2\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext2_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext2_file_list2 <- split(obvs_ext2_file_list,r)
+
+		#batch1
+		obvs_ext2_file_list_batch1 <- obvs_ext2_file_list2$'1'
+			obvs_ext2_file_list_batch1 <- obvs_ext2_file_list_batch1[,1]
+		#batch2
+		obvs_ext2_file_list_batch2 <- obvs_ext2_file_list2$'2'
+			obvs_ext2_file_list_batch2 <- obvs_ext2_file_list_batch2[,1]
+		#batch3
+		obvs_ext2_file_list_batch3 <- obvs_ext2_file_list2$'3'
+			obvs_ext2_file_list_batch3 <- obvs_ext2_file_list_batch3[,1]
+		#batch4
+		obvs_ext2_file_list_batch4 <- obvs_ext2_file_list2$'4'
+			obvs_ext2_file_list_batch4 <- obvs_ext2_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext2_file1_batch1 <- vroom(obvs_ext2_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext2_batch1 <- obvs_ext2_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext2_file1_batch2 <- vroom(obvs_ext2_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext2_batch2 <- obvs_ext2_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext2_file1_batch3 <- vroom(obvs_ext2_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext2_batch3 <- obvs_ext2_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext2_file1_batch4 <- vroom(obvs_ext2_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext2_batch4 <- obvs_ext2_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext2_file1_batch1)
+rm(obvs_ext2_file1_batch2)
+rm(obvs_ext2_file1_batch3)
+rm(obvs_ext2_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(obvs_exta_ext2_batch1, "P:/R/Extract_A/obvs_exta_ext2_batch1.fst")
+write_fst(obvs_exta_ext2_batch2, "P:/R/Extract_A/obvs_exta_ext2_batch2.fst")
+write_fst(obvs_exta_ext2_batch3, "P:/R/Extract_A/obvs_exta_ext2_batch3.fst")
+write_fst(obvs_exta_ext2_batch4, "P:/R/Extract_A/obvs_exta_ext2_batch4.fst")
+
+rm(obvs_exta_ext2_batch1)
+rm(obvs_exta_ext2_batch2)
+rm(obvs_exta_ext2_batch3)
+rm(obvs_exta_ext2_batch4)
+gc()
+
+
+
+## EXTRACT 3
+#Load all files in each extract, then merge at the end
+obvs_ext3_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext3\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext3\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext3_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext3_file_list2 <- split(obvs_ext3_file_list,r)
+
+		#batch1
+		obvs_ext3_file_list_batch1 <- obvs_ext3_file_list2$'1'
+			obvs_ext3_file_list_batch1 <- obvs_ext3_file_list_batch1[,1]
+		#batch2
+		obvs_ext3_file_list_batch2 <- obvs_ext3_file_list2$'2'
+			obvs_ext3_file_list_batch2 <- obvs_ext3_file_list_batch2[,1]
+		#batch3
+		obvs_ext3_file_list_batch3 <- obvs_ext3_file_list2$'3'
+			obvs_ext3_file_list_batch3 <- obvs_ext3_file_list_batch3[,1]
+		#batch4
+		obvs_ext3_file_list_batch4 <- obvs_ext3_file_list2$'4'
+			obvs_ext3_file_list_batch4 <- obvs_ext3_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext3_file1_batch1 <- vroom(obvs_ext3_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext3_batch1 <- obvs_ext3_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext3_file1_batch2 <- vroom(obvs_ext3_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext3_batch2 <- obvs_ext3_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext3_file1_batch3 <- vroom(obvs_ext3_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext3_batch3 <- obvs_ext3_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext3_file1_batch4 <- vroom(obvs_ext3_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext3_batch4 <- obvs_ext3_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext3_file1_batch1)
+rm(obvs_ext3_file1_batch2)
+rm(obvs_ext3_file1_batch3)
+rm(obvs_ext3_file1_batch4)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(obvs_exta_ext3_batch1, "P:/R/Extract_A/obvs_exta_ext3_batch1.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext3_batch2, "P:/R/Extract_A/obvs_exta_ext3_batch2.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext3_batch3, "P:/R/Extract_A/obvs_exta_ext3_batch3.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext3_batch4, "P:/R/Extract_A/obvs_exta_ext3_batch4.fst")
+toc()
+
+rm(obvs_exta_ext3_batch1)
+rm(obvs_exta_ext3_batch2)
+rm(obvs_exta_ext3_batch3)
+rm(obvs_exta_ext3_batch4)
+gc()
+
+
+
+## EXTRACT 4
+#Load all files in each extract, then merge at the end
+obvs_ext4_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext4\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext4\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext4_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext4_file_list2 <- split(obvs_ext4_file_list,r)
+
+		#batch1
+		obvs_ext4_file_list_batch1 <- obvs_ext4_file_list2$'1'
+			obvs_ext4_file_list_batch1 <- obvs_ext4_file_list_batch1[,1]
+		#batch2
+		obvs_ext4_file_list_batch2 <- obvs_ext4_file_list2$'2'
+			obvs_ext4_file_list_batch2 <- obvs_ext4_file_list_batch2[,1]
+		#batch3
+		obvs_ext4_file_list_batch3 <- obvs_ext4_file_list2$'3'
+			obvs_ext4_file_list_batch3 <- obvs_ext4_file_list_batch3[,1]
+		#batch4
+		obvs_ext4_file_list_batch4 <- obvs_ext4_file_list2$'4'
+			obvs_ext4_file_list_batch4 <- obvs_ext4_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext4_file1_batch1 <- vroom(obvs_ext4_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext4_batch1 <- obvs_ext4_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext4_file1_batch2 <- vroom(obvs_ext4_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext4_batch2 <- obvs_ext4_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext4_file1_batch3 <- vroom(obvs_ext4_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext4_batch3 <- obvs_ext4_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext4_file1_batch4 <- vroom(obvs_ext4_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext4_batch4 <- obvs_ext4_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext4_file1_batch1)
+rm(obvs_ext4_file1_batch2)
+rm(obvs_ext4_file1_batch3)
+rm(obvs_ext4_file1_batch4)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(obvs_exta_ext4_batch1, "P:/R/Extract_A/obvs_exta_ext4_batch1.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext4_batch2, "P:/R/Extract_A/obvs_exta_ext4_batch2.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext4_batch3, "P:/R/Extract_A/obvs_exta_ext4_batch3.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext4_batch4, "P:/R/Extract_A/obvs_exta_ext4_batch4.fst")
+toc()
+
+rm(obvs_exta_ext4_batch1)
+rm(obvs_exta_ext4_batch2)
+rm(obvs_exta_ext4_batch3)
+rm(obvs_exta_ext4_batch4)
+gc()
+
+
+
+## EXTRACT 5
+#Load all files in each extract, then merge at the end
+obvs_ext5_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext5\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext5\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext5_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext5_file_list2 <- split(obvs_ext5_file_list,r)
+
+		#batch1
+		obvs_ext5_file_list_batch1 <- obvs_ext5_file_list2$'1'
+			obvs_ext5_file_list_batch1 <- obvs_ext5_file_list_batch1[,1]
+		#batch2
+		obvs_ext5_file_list_batch2 <- obvs_ext5_file_list2$'2'
+			obvs_ext5_file_list_batch2 <- obvs_ext5_file_list_batch2[,1]
+		#batch3
+		obvs_ext5_file_list_batch3 <- obvs_ext5_file_list2$'3'
+			obvs_ext5_file_list_batch3 <- obvs_ext5_file_list_batch3[,1]
+		#batch4
+		obvs_ext5_file_list_batch4 <- obvs_ext5_file_list2$'4'
+			obvs_ext5_file_list_batch4 <- obvs_ext5_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext5_file1_batch1 <- vroom(obvs_ext5_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext5_batch1 <- obvs_ext5_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext5_file1_batch2 <- vroom(obvs_ext5_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext5_batch2 <- obvs_ext5_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext5_file1_batch3 <- vroom(obvs_ext5_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext5_batch3 <- obvs_ext5_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext5_file1_batch4 <- vroom(obvs_ext5_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext5_batch4 <- obvs_ext5_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext5_file1_batch1)
+rm(obvs_ext5_file1_batch2)
+rm(obvs_ext5_file1_batch3)
+rm(obvs_ext5_file1_batch4)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(obvs_exta_ext5_batch1, "P:/R/Extract_A/obvs_exta_ext5_batch1.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext5_batch2, "P:/R/Extract_A/obvs_exta_ext5_batch2.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext5_batch3, "P:/R/Extract_A/obvs_exta_ext5_batch3.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext5_batch4, "P:/R/Extract_A/obvs_exta_ext5_batch4.fst")
+toc()
+
+rm(obvs_exta_ext5_batch1)
+rm(obvs_exta_ext5_batch2)
+rm(obvs_exta_ext5_batch3)
+rm(obvs_exta_ext5_batch4)
+gc()
+
+
+
+
+## EXTRACT 6
+#Load all files in each extract, then merge at the end
+obvs_ext6_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext6\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext6\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext6_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext6_file_list2 <- split(obvs_ext6_file_list,r)
+
+		#batch1
+		obvs_ext6_file_list_batch1 <- obvs_ext6_file_list2$'1'
+			obvs_ext6_file_list_batch1 <- obvs_ext6_file_list_batch1[,1]
+		#batch2
+		obvs_ext6_file_list_batch2 <- obvs_ext6_file_list2$'2'
+			obvs_ext6_file_list_batch2 <- obvs_ext6_file_list_batch2[,1]
+		#batch3
+		obvs_ext6_file_list_batch3 <- obvs_ext6_file_list2$'3'
+			obvs_ext6_file_list_batch3 <- obvs_ext6_file_list_batch3[,1]
+		#batch4
+		obvs_ext6_file_list_batch4 <- obvs_ext6_file_list2$'4'
+			obvs_ext6_file_list_batch4 <- obvs_ext6_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext6_file1_batch1 <- vroom(obvs_ext6_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext6_batch1 <- obvs_ext6_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext6_file1_batch2 <- vroom(obvs_ext6_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext6_batch2 <- obvs_ext6_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext6_file1_batch3 <- vroom(obvs_ext6_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext6_batch3 <- obvs_ext6_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext6_file1_batch4 <- vroom(obvs_ext6_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext6_batch4 <- obvs_ext6_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext6_file1_batch1)
+rm(obvs_ext6_file1_batch2)
+rm(obvs_ext6_file1_batch3)
+rm(obvs_ext6_file1_batch4)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(obvs_exta_ext6_batch1, "P:/R/Extract_A/obvs_exta_ext6_batch1.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext6_batch2, "P:/R/Extract_A/obvs_exta_ext6_batch2.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext6_batch3, "P:/R/Extract_A/obvs_exta_ext6_batch3.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext6_batch4, "P:/R/Extract_A/obvs_exta_ext6_batch4.fst")
+toc()
+
+rm(obvs_exta_ext6_batch1)
+rm(obvs_exta_ext6_batch2)
+rm(obvs_exta_ext6_batch3)
+rm(obvs_exta_ext6_batch4)
+gc()
+
+
+
+
+## EXTRACT 7
+#Load all files in each extract, then merge at the end
+obvs_ext7_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext7\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext7\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext7_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext7_file_list2 <- split(obvs_ext7_file_list,r)
+
+		#batch1
+		obvs_ext7_file_list_batch1 <- obvs_ext7_file_list2$'1'
+			obvs_ext7_file_list_batch1 <- obvs_ext7_file_list_batch1[,1]
+		#batch2
+		obvs_ext7_file_list_batch2 <- obvs_ext7_file_list2$'2'
+			obvs_ext7_file_list_batch2 <- obvs_ext7_file_list_batch2[,1]
+		#batch3
+		obvs_ext7_file_list_batch3 <- obvs_ext7_file_list2$'3'
+			obvs_ext7_file_list_batch3 <- obvs_ext7_file_list_batch3[,1]
+		#batch4
+		obvs_ext7_file_list_batch4 <- obvs_ext7_file_list2$'4'
+			obvs_ext7_file_list_batch4 <- obvs_ext7_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext7_file1_batch1 <- vroom(obvs_ext7_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext7_batch1 <- obvs_ext7_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext7_file1_batch2 <- vroom(obvs_ext7_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext7_batch2 <- obvs_ext7_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext7_file1_batch3 <- vroom(obvs_ext7_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext7_batch3 <- obvs_ext7_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext7_file1_batch4 <- vroom(obvs_ext7_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext7_batch4 <- obvs_ext7_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext7_file1_batch1)
+rm(obvs_ext7_file1_batch2)
+rm(obvs_ext7_file1_batch3)
+rm(obvs_ext7_file1_batch4)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(obvs_exta_ext7_batch1, "P:/R/Extract_A/obvs_exta_ext7_batch1.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext7_batch2, "P:/R/Extract_A/obvs_exta_ext7_batch2.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext7_batch3, "P:/R/Extract_A/obvs_exta_ext7_batch3.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext7_batch4, "P:/R/Extract_A/obvs_exta_ext7_batch4.fst")
+toc()
+
+rm(obvs_exta_ext7_batch1)
+rm(obvs_exta_ext7_batch2)
+rm(obvs_exta_ext7_batch3)
+rm(obvs_exta_ext7_batch4)
+gc()
+
+
+
+
+
+## EXTRACT 8
+#Load all files in each extract, then merge at the end
+obvs_ext8_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext8\\Observation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext8\\Observation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(obvs_ext8_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					obvs_ext8_file_list2 <- split(obvs_ext8_file_list,r)
+
+		#batch1
+		obvs_ext8_file_list_batch1 <- obvs_ext8_file_list2$'1'
+			obvs_ext8_file_list_batch1 <- obvs_ext8_file_list_batch1[,1]
+		#batch2
+		obvs_ext8_file_list_batch2 <- obvs_ext8_file_list2$'2'
+			obvs_ext8_file_list_batch2 <- obvs_ext8_file_list_batch2[,1]
+		#batch3
+		obvs_ext8_file_list_batch3 <- obvs_ext8_file_list2$'3'
+			obvs_ext8_file_list_batch3 <- obvs_ext8_file_list_batch3[,1]
+		#batch4
+		obvs_ext8_file_list_batch4 <- obvs_ext8_file_list2$'4'
+			obvs_ext8_file_list_batch4 <- obvs_ext8_file_list_batch4[,1]
+
+#batch1
+tic()
+obvs_ext8_file1_batch1 <- vroom(obvs_ext8_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext8_batch1 <- obvs_ext8_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+obvs_ext8_file1_batch2 <- vroom(obvs_ext8_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext8_batch2 <- obvs_ext8_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+obvs_ext8_file1_batch3 <- vroom(obvs_ext8_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext8_batch3 <- obvs_ext8_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+obvs_ext8_file1_batch4 <- vroom(obvs_ext8_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+obvs_exta_ext8_batch4 <- obvs_ext8_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(obvs_ext8_file1_batch1)
+rm(obvs_ext8_file1_batch2)
+rm(obvs_ext8_file1_batch3)
+rm(obvs_ext8_file1_batch4)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(obvs_exta_ext8_batch1, "P:/R/Extract_A/obvs_exta_ext8_batch1.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext8_batch2, "P:/R/Extract_A/obvs_exta_ext8_batch2.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext8_batch3, "P:/R/Extract_A/obvs_exta_ext8_batch3.fst")
+toc()
+
+tic()
+write_fst(obvs_exta_ext8_batch4, "P:/R/Extract_A/obvs_exta_ext8_batch4.fst")
+toc()
+
+rm(obvs_exta_ext8_batch1)
+rm(obvs_exta_ext8_batch2)
+rm(obvs_exta_ext8_batch3)
+rm(obvs_exta_ext8_batch4)
+gc()
+
+######################################################################################
+# Observations done
+######################################################################################
+# Consultation
+
+
+## EXTRACT 1
+#Load all files in each extract, then merge at the end
+cons_ext1_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext1\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext1\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext1_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext1_file_list2 <- split(cons_ext1_file_list,r)
+
+		#batch1
+		cons_ext1_file_list_batch1 <- cons_ext1_file_list2$'1'
+			cons_ext1_file_list_batch1 <- cons_ext1_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext1_file1_batch1 <- vroom(cons_ext1_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext1_batch1 <- cons_ext1_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext1_file1_batch1)
+gc()
+
+usePackage("fst")
+
+write_fst(cons_exta_ext1_batch1, "P:/R/Extract_A/cons_exta_ext1.fst")
+
+rm(cons_exta_ext1)
+gc()
+
+
+## EXTRACT 2
+#Load all files in each extract, then merge at the end
+cons_ext2_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext2\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext2\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext2_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext2_file_list2 <- split(cons_ext2_file_list,r)
+
+		#batch1
+		cons_ext2_file_list_batch1 <- cons_ext2_file_list2$'1'
+			cons_ext2_file_list_batch1 <- cons_ext2_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext2_file1_batch1 <- vroom(cons_ext2_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext2_batch1 <- cons_ext2_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext2_file1_batch1)
+gc()
+
+usePackage("fst")
+
+write_fst(cons_exta_ext2_batch1, "P:/R/Extract_A/cons_exta_ext2.fst")
+
+rm(cons_exta_ext2)
+gc()
+
+
+## EXTRACT 3
+#Load all files in each extract, then merge at the end
+cons_ext3_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext3\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext3\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext3_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext3_file_list2 <- split(cons_ext3_file_list,r)
+
+		#batch1
+		cons_ext3_file_list_batch1 <- cons_ext3_file_list2$'1'
+			cons_ext3_file_list_batch1 <- cons_ext3_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext3_file1_batch1 <- vroom(cons_ext3_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext3_batch1 <- cons_ext3_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext3_file1_batch1)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(cons_exta_ext3_batch1, "P:/R/Extract_A/cons_exta_ext3.fst")
+toc()
+
+rm(cons_exta_ext3)
+gc()
+
+
+## EXTRACT 4
+#Load all files in each extract, then merge at the end
+cons_ext4_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext4\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext4\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext4_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext4_file_list2 <- split(cons_ext4_file_list,r)
+
+		#batch1
+		cons_ext4_file_list_batch1 <- cons_ext4_file_list2$'1'
+			cons_ext4_file_list_batch1 <- cons_ext4_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext4_file1_batch1 <- vroom(cons_ext4_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext4_batch1 <- cons_ext4_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext4_file1_batch1)
+gc()
+
+usePackage("fst")
+
+tic()
+write_fst(cons_exta_ext4_batch1, "P:/R/Extract_A/cons_exta_ext4.fst")
+toc()
+
+rm(cons_exta_ext4)
+gc()
+
+
+## EXTRACT 5
+#Load all files in each extract, then merge at the end
+cons_ext5_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext5\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext5\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext5_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext5_file_list2 <- split(cons_ext5_file_list,r)
+
+		#batch1
+		cons_ext5_file_list_batch1 <- cons_ext5_file_list2$'1'
+			cons_ext5_file_list_batch1 <- cons_ext5_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext5_file1_batch1 <- vroom(cons_ext5_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext5_batch1 <- cons_ext5_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext5_file1_batch1)
+gc()
+
+usePackage("fst")
+
+write_fst(cons_exta_ext5_batch1, "P:/R/Extract_A/cons_exta_ext5.fst")
+
+rm(cons_exta_ext5)
+gc()
+
+
+## EXTRACT 6
+#Load all files in each extract, then merge at the end
+cons_ext6_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext6\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext6\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext6_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext6_file_list2 <- split(cons_ext6_file_list,r)
+
+		#batch1
+		cons_ext6_file_list_batch1 <- cons_ext6_file_list2$'1'
+			cons_ext6_file_list_batch1 <- cons_ext6_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext6_file1_batch1 <- vroom(cons_ext6_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext6_batch1 <- cons_ext6_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext6_file1_batch1)
+gc()
+
+usePackage("fst")
+
+write_fst(cons_exta_ext6_batch1, "P:/R/Extract_A/cons_exta_ext6.fst")
+
+rm(cons_exta_ext6)
+gc()
+
+
+## EXTRACT 7
+#Load all files in each extract, then merge at the end
+cons_ext7_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext7\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext7\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext7_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext7_file_list2 <- split(cons_ext7_file_list,r)
+
+		#batch1
+		cons_ext7_file_list_batch1 <- cons_ext7_file_list2$'1'
+			cons_ext7_file_list_batch1 <- cons_ext7_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext7_file1_batch1 <- vroom(cons_ext7_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext7_batch1 <- cons_ext7_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext7_file1_batch1)
+gc()
+
+usePackage("fst")
+
+write_fst(cons_exta_ext7_batch1, "P:/R/Extract_A/cons_exta_ext7.fst")
+
+rm(cons_exta_ext7)
+gc()
+
+
+## EXTRACT 8
+#Load all files in each extract, then merge at the end
+cons_ext8_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext8\\Consultation"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext8\\Consultation\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(cons_ext8_file_list)
+		n #work out division needed and add 1
+			chunk <- 18
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					cons_ext8_file_list2 <- split(cons_ext8_file_list,r)
+
+		#batch1
+		cons_ext8_file_list_batch1 <- cons_ext8_file_list2$'1'
+			cons_ext8_file_list_batch1 <- cons_ext8_file_list_batch1[,1]
+
+#batch1
+tic()
+cons_ext8_file1_batch1 <- vroom(cons_ext8_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+cons_exta_ext8_batch1 <- cons_ext8_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(cons_ext8_file1_batch1)
+gc()
+
+usePackage("fst")
+
+write_fst(cons_exta_ext8_batch1, "P:/R/Extract_A/cons_exta_ext8.fst")
+
+rm(cons_exta_ext8)
+gc()
+
+
+######################################################################################
+# Consultation done
+######################################################################################
+#  Drug issue
+
+## EXTRACT 1
+#Load all files in each extract, then merge at the end
+drug_ext1_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext1\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext1\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext1_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext1_file_list2 <- split(drug_ext1_file_list,r)
+
+		#batch1
+		drug_ext1_file_list_batch1 <- drug_ext1_file_list2$'1'
+			drug_ext1_file_list_batch1 <- drug_ext1_file_list_batch1[,1]
+		#batch2
+		drug_ext1_file_list_batch2 <- drug_ext1_file_list2$'2'
+			drug_ext1_file_list_batch2 <- drug_ext1_file_list_batch2[,1]
+		#batch3
+		drug_ext1_file_list_batch3 <- drug_ext1_file_list2$'3'
+			drug_ext1_file_list_batch3 <- drug_ext1_file_list_batch3[,1]
+		#batch4
+		drug_ext1_file_list_batch4 <- drug_ext1_file_list2$'4'
+			drug_ext1_file_list_batch4 <- drug_ext1_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext1_file1_batch1 <- vroom(drug_ext1_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext1_batch1 <- drug_ext1_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext1_file1_batch2 <- vroom(drug_ext1_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext1_batch2 <- drug_ext1_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext1_file1_batch3 <- vroom(drug_ext1_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext1_batch3 <- drug_ext1_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext1_file1_batch4 <- vroom(drug_ext1_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext1_batch4 <- drug_ext1_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext1_file1_batch1)
+rm(drug_ext1_file1_batch2)
+rm(drug_ext1_file1_batch3)
+rm(drug_ext1_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext1_batch1, "P:/R/Extract_A/drugissue_exta_ext1_batch1.fst")
+write_fst(drug_exta_ext1_batch2, "P:/R/Extract_A/drugissue_exta_ext1_batch2.fst")
+write_fst(drug_exta_ext1_batch3, "P:/R/Extract_A/drugissue_exta_ext1_batch3.fst")
+write_fst(drug_exta_ext1_batch4, "P:/R/Extract_A/drugissue_exta_ext1_batch4.fst")
+
+rm(drug_exta_ext1_batch1)
+rm(drug_exta_ext1_batch2)
+rm(drug_exta_ext1_batch3)
+rm(drug_exta_ext1_batch4)
+gc()
+
+
+## EXTRACT 2
+#Load all files in each extract, then merge at the end
+drug_ext2_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext2\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext2\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext2_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext2_file_list2 <- split(drug_ext2_file_list,r)
+
+		#batch1
+		drug_ext2_file_list_batch1 <- drug_ext2_file_list2$'1'
+			drug_ext2_file_list_batch1 <- drug_ext2_file_list_batch1[,1]
+		#batch2
+		drug_ext2_file_list_batch2 <- drug_ext2_file_list2$'2'
+			drug_ext2_file_list_batch2 <- drug_ext2_file_list_batch2[,1]
+		#batch3
+		drug_ext2_file_list_batch3 <- drug_ext2_file_list2$'3'
+			drug_ext2_file_list_batch3 <- drug_ext2_file_list_batch3[,1]
+		#batch4
+		drug_ext2_file_list_batch4 <- drug_ext2_file_list2$'4'
+			drug_ext2_file_list_batch4 <- drug_ext2_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext2_file1_batch1 <- vroom(drug_ext2_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext2_batch1 <- drug_ext2_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext2_file1_batch2 <- vroom(drug_ext2_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext2_batch2 <- drug_ext2_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext2_file1_batch3 <- vroom(drug_ext2_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext2_batch3 <- drug_ext2_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext2_file1_batch4 <- vroom(drug_ext2_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext2_batch4 <- drug_ext2_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext2_file1_batch1)
+rm(drug_ext2_file1_batch2)
+rm(drug_ext2_file1_batch3)
+rm(drug_ext2_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext2_batch1, "P:/R/Extract_A/drugissue_exta_ext2_batch1.fst")
+write_fst(drug_exta_ext2_batch2, "P:/R/Extract_A/drugissue_exta_ext2_batch2.fst")
+write_fst(drug_exta_ext2_batch3, "P:/R/Extract_A/drugissue_exta_ext2_batch3.fst")
+write_fst(drug_exta_ext2_batch4, "P:/R/Extract_A/drugissue_exta_ext2_batch4.fst")
+
+rm(drug_exta_ext2_batch1)
+rm(drug_exta_ext2_batch2)
+rm(drug_exta_ext2_batch3)
+rm(drug_exta_ext2_batch4)
+gc()
+
+
+## EXTRACT 3
+#Load all files in each extract, then merge at the end
+drug_ext3_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext3\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext3\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext3_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext3_file_list2 <- split(drug_ext3_file_list,r)
+
+		#batch1
+		drug_ext3_file_list_batch1 <- drug_ext3_file_list2$'1'
+			drug_ext3_file_list_batch1 <- drug_ext3_file_list_batch1[,1]
+		#batch2
+		drug_ext3_file_list_batch2 <- drug_ext3_file_list2$'2'
+			drug_ext3_file_list_batch2 <- drug_ext3_file_list_batch2[,1]
+		#batch3
+		drug_ext3_file_list_batch3 <- drug_ext3_file_list2$'3'
+			drug_ext3_file_list_batch3 <- drug_ext3_file_list_batch3[,1]
+		#batch4
+		drug_ext3_file_list_batch4 <- drug_ext3_file_list2$'4'
+			drug_ext3_file_list_batch4 <- drug_ext3_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext3_file1_batch1 <- vroom(drug_ext3_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext3_batch1 <- drug_ext3_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext3_file1_batch2 <- vroom(drug_ext3_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext3_batch2 <- drug_ext3_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext3_file1_batch3 <- vroom(drug_ext3_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext3_batch3 <- drug_ext3_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext3_file1_batch4 <- vroom(drug_ext3_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext3_batch4 <- drug_ext3_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext3_file1_batch1)
+rm(drug_ext3_file1_batch2)
+rm(drug_ext3_file1_batch3)
+rm(drug_ext3_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext3_batch1, "P:/R/Extract_A/drugissue_exta_ext3_batch1.fst")
+write_fst(drug_exta_ext3_batch2, "P:/R/Extract_A/drugissue_exta_ext3_batch2.fst")
+write_fst(drug_exta_ext3_batch3, "P:/R/Extract_A/drugissue_exta_ext3_batch3.fst")
+write_fst(drug_exta_ext3_batch4, "P:/R/Extract_A/drugissue_exta_ext3_batch4.fst")
+
+rm(drug_exta_ext3_batch1)
+rm(drug_exta_ext3_batch2)
+rm(drug_exta_ext3_batch3)
+rm(drug_exta_ext3_batch4)
+gc()
+
+
+## EXTRACT 4
+#Load all files in each extract, then merge at the end
+drug_ext4_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext4\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext4\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext4_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext4_file_list2 <- split(drug_ext4_file_list,r)
+
+		#batch1
+		drug_ext4_file_list_batch1 <- drug_ext4_file_list2$'1'
+			drug_ext4_file_list_batch1 <- drug_ext4_file_list_batch1[,1]
+		#batch2
+		drug_ext4_file_list_batch2 <- drug_ext4_file_list2$'2'
+			drug_ext4_file_list_batch2 <- drug_ext4_file_list_batch2[,1]
+		#batch3
+		drug_ext4_file_list_batch3 <- drug_ext4_file_list2$'3'
+			drug_ext4_file_list_batch3 <- drug_ext4_file_list_batch3[,1]
+		#batch4
+		drug_ext4_file_list_batch4 <- drug_ext4_file_list2$'4'
+			drug_ext4_file_list_batch4 <- drug_ext4_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext4_file1_batch1 <- vroom(drug_ext4_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext4_batch1 <- drug_ext4_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext4_file1_batch2 <- vroom(drug_ext4_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext4_batch2 <- drug_ext4_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext4_file1_batch3 <- vroom(drug_ext4_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext4_batch3 <- drug_ext4_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext4_file1_batch4 <- vroom(drug_ext4_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext4_batch4 <- drug_ext4_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext4_file1_batch1)
+rm(drug_ext4_file1_batch2)
+rm(drug_ext4_file1_batch3)
+rm(drug_ext4_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext4_batch1, "P:/R/Extract_A/drugissue_exta_ext4_batch1.fst")
+write_fst(drug_exta_ext4_batch2, "P:/R/Extract_A/drugissue_exta_ext4_batch2.fst")
+write_fst(drug_exta_ext4_batch3, "P:/R/Extract_A/drugissue_exta_ext4_batch3.fst")
+write_fst(drug_exta_ext4_batch4, "P:/R/Extract_A/drugissue_exta_ext4_batch4.fst")
+
+rm(drug_exta_ext4_batch1)
+rm(drug_exta_ext4_batch2)
+rm(drug_exta_ext4_batch3)
+rm(drug_exta_ext4_batch4)
+gc()
+
+
+## EXTRACT 5
+#Load all files in each extract, then merge at the end
+drug_ext5_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext5\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext5\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext5_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext5_file_list2 <- split(drug_ext5_file_list,r)
+
+		#batch1
+		drug_ext5_file_list_batch1 <- drug_ext5_file_list2$'1'
+			drug_ext5_file_list_batch1 <- drug_ext5_file_list_batch1[,1]
+		#batch2
+		drug_ext5_file_list_batch2 <- drug_ext5_file_list2$'2'
+			drug_ext5_file_list_batch2 <- drug_ext5_file_list_batch2[,1]
+		#batch3
+		drug_ext5_file_list_batch3 <- drug_ext5_file_list2$'3'
+			drug_ext5_file_list_batch3 <- drug_ext5_file_list_batch3[,1]
+		#batch4
+		drug_ext5_file_list_batch4 <- drug_ext5_file_list2$'4'
+			drug_ext5_file_list_batch4 <- drug_ext5_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext5_file1_batch1 <- vroom(drug_ext5_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext5_batch1 <- drug_ext5_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext5_file1_batch2 <- vroom(drug_ext5_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext5_batch2 <- drug_ext5_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext5_file1_batch3 <- vroom(drug_ext5_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext5_batch3 <- drug_ext5_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext5_file1_batch4 <- vroom(drug_ext5_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext5_batch4 <- drug_ext5_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext5_file1_batch1)
+rm(drug_ext5_file1_batch2)
+rm(drug_ext5_file1_batch3)
+rm(drug_ext5_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext5_batch1, "P:/R/Extract_A/drugissue_exta_ext5_batch1.fst")
+write_fst(drug_exta_ext5_batch2, "P:/R/Extract_A/drugissue_exta_ext5_batch2.fst")
+write_fst(drug_exta_ext5_batch3, "P:/R/Extract_A/drugissue_exta_ext5_batch3.fst")
+write_fst(drug_exta_ext5_batch4, "P:/R/Extract_A/drugissue_exta_ext5_batch4.fst")
+
+rm(drug_exta_ext5_batch1)
+rm(drug_exta_ext5_batch2)
+rm(drug_exta_ext5_batch3)
+rm(drug_exta_ext5_batch4)
+gc()
+
+
+## EXTRACT 6
+#Load all files in each extract, then merge at the end
+drug_ext6_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext6\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext6\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext6_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext6_file_list2 <- split(drug_ext6_file_list,r)
+
+		#batch1
+		drug_ext6_file_list_batch1 <- drug_ext6_file_list2$'1'
+			drug_ext6_file_list_batch1 <- drug_ext6_file_list_batch1[,1]
+		#batch2
+		drug_ext6_file_list_batch2 <- drug_ext6_file_list2$'2'
+			drug_ext6_file_list_batch2 <- drug_ext6_file_list_batch2[,1]
+		#batch3
+		drug_ext6_file_list_batch3 <- drug_ext6_file_list2$'3'
+			drug_ext6_file_list_batch3 <- drug_ext6_file_list_batch3[,1]
+		#batch4
+		drug_ext6_file_list_batch4 <- drug_ext6_file_list2$'4'
+			drug_ext6_file_list_batch4 <- drug_ext6_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext6_file1_batch1 <- vroom(drug_ext6_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext6_batch1 <- drug_ext6_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext6_file1_batch2 <- vroom(drug_ext6_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext6_batch2 <- drug_ext6_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext6_file1_batch3 <- vroom(drug_ext6_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext6_batch3 <- drug_ext6_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext6_file1_batch4 <- vroom(drug_ext6_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext6_batch4 <- drug_ext6_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext6_file1_batch1)
+rm(drug_ext6_file1_batch2)
+rm(drug_ext6_file1_batch3)
+rm(drug_ext6_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext6_batch1, "P:/R/Extract_A/drugissue_exta_ext6_batch1.fst")
+write_fst(drug_exta_ext6_batch2, "P:/R/Extract_A/drugissue_exta_ext6_batch2.fst")
+write_fst(drug_exta_ext6_batch3, "P:/R/Extract_A/drugissue_exta_ext6_batch3.fst")
+write_fst(drug_exta_ext6_batch4, "P:/R/Extract_A/drugissue_exta_ext6_batch4.fst")
+
+rm(drug_exta_ext6_batch1)
+rm(drug_exta_ext6_batch2)
+rm(drug_exta_ext6_batch3)
+rm(drug_exta_ext6_batch4)
+gc()
+
+
+## EXTRACT 7
+#Load all files in each extract, then merge at the end
+drug_ext7_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext7\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext7\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext7_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext7_file_list2 <- split(drug_ext7_file_list,r)
+
+		#batch1
+		drug_ext7_file_list_batch1 <- drug_ext7_file_list2$'1'
+			drug_ext7_file_list_batch1 <- drug_ext7_file_list_batch1[,1]
+		#batch2
+		drug_ext7_file_list_batch2 <- drug_ext7_file_list2$'2'
+			drug_ext7_file_list_batch2 <- drug_ext7_file_list_batch2[,1]
+		#batch3
+		drug_ext7_file_list_batch3 <- drug_ext7_file_list2$'3'
+			drug_ext7_file_list_batch3 <- drug_ext7_file_list_batch3[,1]
+		#batch4
+		drug_ext7_file_list_batch4 <- drug_ext7_file_list2$'4'
+			drug_ext7_file_list_batch4 <- drug_ext7_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext7_file1_batch1 <- vroom(drug_ext7_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext7_batch1 <- drug_ext7_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext7_file1_batch2 <- vroom(drug_ext7_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext7_batch2 <- drug_ext7_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext7_file1_batch3 <- vroom(drug_ext7_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext7_batch3 <- drug_ext7_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext7_file1_batch4 <- vroom(drug_ext7_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext7_batch4 <- drug_ext7_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext7_file1_batch1)
+rm(drug_ext7_file1_batch2)
+rm(drug_ext7_file1_batch3)
+rm(drug_ext7_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext7_batch1, "P:/R/Extract_A/drugissue_exta_ext7_batch1.fst")
+write_fst(drug_exta_ext7_batch2, "P:/R/Extract_A/drugissue_exta_ext7_batch2.fst")
+write_fst(drug_exta_ext7_batch3, "P:/R/Extract_A/drugissue_exta_ext7_batch3.fst")
+write_fst(drug_exta_ext7_batch4, "P:/R/Extract_A/drugissue_exta_ext7_batch4.fst")
+
+rm(drug_exta_ext7_batch1)
+rm(drug_exta_ext7_batch2)
+rm(drug_exta_ext7_batch3)
+rm(drug_exta_ext7_batch4)
+gc()
+
+
+## EXTRACT 8
+#Load all files in each extract, then merge at the end
+drug_ext8_file_list <- data.frame(list.files(path="P:\\CPRD_over_sixty_raw_datasets\\bsab_ext8\\DrugIssue"))
+	setwd("P:\\CPRD_over_sixty_raw_datasets\\bsab_ext8\\DrugIssue\\")
+	
+#Need to batch the list - memory limit exceeded in one batch
+	n <- nrow(drug_ext8_file_list)
+		n #work out division needed and add 1
+			chunk <- 19
+			r  <- rep(1:ceiling(n/chunk),each=chunk)[1:n]
+					drug_ext8_file_list2 <- split(drug_ext8_file_list,r)
+
+		#batch1
+		drug_ext8_file_list_batch1 <- drug_ext8_file_list2$'1'
+			drug_ext8_file_list_batch1 <- drug_ext8_file_list_batch1[,1]
+		#batch2
+		drug_ext8_file_list_batch2 <- drug_ext8_file_list2$'2'
+			drug_ext8_file_list_batch2 <- drug_ext8_file_list_batch2[,1]
+		#batch3
+		drug_ext8_file_list_batch3 <- drug_ext8_file_list2$'3'
+			drug_ext8_file_list_batch3 <- drug_ext8_file_list_batch3[,1]
+		#batch4
+		drug_ext8_file_list_batch4 <- drug_ext8_file_list2$'4'
+			drug_ext8_file_list_batch4 <- drug_ext8_file_list_batch4[,1]
+
+#batch1
+tic()
+drug_ext8_file1_batch1 <- vroom(drug_ext8_file_list_batch1)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext8_batch1 <- drug_ext8_file1_batch1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch2
+tic()
+drug_ext8_file1_batch2 <- vroom(drug_ext8_file_list_batch2)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext8_batch2 <- drug_ext8_file1_batch2 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch3
+tic()
+drug_ext8_file1_batch3 <- vroom(drug_ext8_file_list_batch3)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext8_batch3 <- drug_ext8_file1_batch3 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+
+#batch4
+tic()
+drug_ext8_file1_batch4 <- vroom(drug_ext8_file_list_batch4)
+toc() 
+
+# Filter the dataset using the dplyr filter() function
+tic()
+drug_exta_ext8_batch4 <- drug_ext8_file1_batch4 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+rm(drug_ext8_file1_batch1)
+rm(drug_ext8_file1_batch2)
+rm(drug_ext8_file1_batch3)
+rm(drug_ext8_file1_batch4)
+gc()
+
+usePackage("fst")
+
+write_fst(drug_exta_ext8_batch1, "P:/R/Extract_A/drugissue_exta_ext8_batch1.fst")
+write_fst(drug_exta_ext8_batch2, "P:/R/Extract_A/drugissue_exta_ext8_batch2.fst")
+write_fst(drug_exta_ext8_batch3, "P:/R/Extract_A/drugissue_exta_ext8_batch3.fst")
+write_fst(drug_exta_ext8_batch4, "P:/R/Extract_A/drugissue_exta_ext8_batch4.fst")
+
+rm(drug_exta_ext8_batch1)
+rm(drug_exta_ext8_batch2)
+rm(drug_exta_ext8_batch3)
+rm(drug_exta_ext8_batch4)
+gc()
+
+######################################################################################
+#  Drug issue done
+######################################################################################
+#  Patient
+sampled_patients <- readRDS("P:/R/Extract_A/sampled_patients2.rds")
+
+
+#Load all files in each extract, then merge at the end
+patient_file_list <- list.files(
+  path       = "P:/CPRD_over_sixty_raw_datasets/bsab_exta/Patient",
+  pattern    = "\\.txt\\.zip$",
+  full.names = TRUE
+)
+# now patient_file_list is a character vector of paths
+
+	setwd("P:/CPRD_over_sixty_raw_datasets/bsab_exta/Patient")
+	
+tic()
+patient_file1 <- vroom(patient_file_list)
+toc() 
+
+str(patient_file1)
+
+# Filter the dataset using the dplyr filter() function
+tic()
+patient_file1 <- patient_file1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+usePackage("fst")
+
+write_fst(patient_file1, "P:/R/Extract_A/patient_exta.fst")
+
+gc()
+
+
+############################################################################################################
+
+######################################################################################
+#  Practice
+sampled_patients <- readRDS("P:/R/Extract_A/sampled_patients2.rds")
+
+
+#Load all files in each extract, then merge at the end
+practice_file_list <- list.files(
+  path       = "P:/CPRD_over_sixty_raw_datasets/bsab_exta/Practice",
+  pattern    = "\\.txt\\.zip$",
+  full.names = TRUE
+)
+# now practice_file_list is a character vector of paths
+
+	setwd("P:/CPRD_over_sixty_raw_datasets/bsab_exta/Practice")
+	
+tic()
+practice_file1 <- vroom(practice_file_list)
+toc() 
+
+str(practice_file1)
+
+# Filter the dataset using the dplyr filter() function
+tic()
+practice_file1 <- practice_file1 %>%
+  distinct(pracid, .keep_all = TRUE)
+toc()
+
+usePackage("fst")
+
+write_fst(practice_file1, "P:/R/Extract_A/practice_exta.fst")
+
+gc()
+
+
+############################################################################################################
+
+######################################################################################
+#  Problem
+sampled_patients <- readRDS("P:/R/Extract_A/sampled_patients2.rds")
+
+
+#Load all files in each extract, then merge at the end
+problem_file_list <- list.files(
+  path       = "P:/CPRD_over_sixty_raw_datasets/bsab_exta/Problem",
+  pattern    = "\\.txt\\.zip$",
+  full.names = TRUE
+)
+# now problem_file_list is a character vector of paths
+
+	setwd("P:/CPRD_over_sixty_raw_datasets/bsab_exta/Problem")
+	
+tic()
+problem_file1 <- vroom(problem_file_list)
+toc() 
+
+str(problem_file1)
+
+# Filter the dataset using the dplyr filter() function
+tic()
+problem_file1 <- problem_file1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+usePackage("fst")
+
+write_fst(problem_file1, "P:/R/Extract_A/problem_exta.fst")
+
+gc()
+
+
+############################################################################################################
+
+######################################################################################
+#  Referral
+sampled_patients <- readRDS("P:/R/Extract_A/sampled_patients2.rds")
+
+
+#Load all files in each extract, then merge at the end
+referral_file_list <- list.files(
+  path       = "P:/CPRD_over_sixty_raw_datasets/bsab_exta/Referral",
+  pattern    = "\\.txt\\.zip$",
+  full.names = TRUE
+)
+# now referral_file_list is a character vector of paths
+
+	setwd("P:/CPRD_over_sixty_raw_datasets/bsab_exta/Referral")
+	
+tic()
+referral_file1 <- vroom(referral_file_list)
+toc() 
+
+str(referral_file1)
+
+# Filter the dataset using the dplyr filter() function
+tic()
+referral_file1 <- referral_file1 %>%
+filter(patid %in% sampled_patients)
+toc()
+
+usePackage("fst")
+
+write_fst(referral_file1, "P:/R/Extract_A/referral_exta.fst")
+
+gc()
+
+
+############################################################################################################
+
+######################################################################################
+#  Staff
+sampled_patients <- readRDS("P:/R/Extract_A/sampled_patients2.rds")
+
+
+#Load all files in each extract, then merge at the end
+staff_file_list <- list.files(
+  path       = "P:/CPRD_over_sixty_raw_datasets/bsab_exta/Staff",
+  pattern    = "\\.txt\\.zip$",
+  full.names = TRUE
+)
+# now staff_file_list is a character vector of paths
+
+	setwd("P:/CPRD_over_sixty_raw_datasets/bsab_exta/Staff")
+	
+tic()
+staff_file1 <- vroom(staff_file_list)
+toc() 
+
+str(staff_file1)
+
+# Filter the dataset using the dplyr filter() function
+tic()
+staff_file1 <- staff_file1 %>%
+  distinct(staffid, .keep_all = TRUE)
+toc()
+
+usePackage("fst")
+
+write_fst(staff_file1, "P:/R/Extract_A/staff_exta.fst")
+
+gc()
+
+
+############################################################################################################
+# fst files have been moved to the Extract_A folder in the raw datasets
+
